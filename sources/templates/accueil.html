@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block content %}
+  {% set solde = totaux.solde %}
+
+  <div class="card hero-card">
+    <div class="hero-text">
+      <p class="eyebrow">Bienvenue</p>
+      <h2>Bienvenue sur Budget Mind</h2>
+      <p>Budget Mind t aide a voir plus clair dans ton argent du quotidien, sans stress.</p>
+      <p class="muted">Tu peux commencer tranquillement: ajouter une operation, importer un releve, puis regarder l'evolution generale dans le tableau de bord.</p>
+      <div class="hero-actions">
+        <a class="link-btn" href="{{ url_for('tableau_bord') }}">Voir le tableau de bord</a>
+        <a class="link-btn alt" href="{{ url_for('objectifs') }}">Consulter les objectifs</a>
+      </div>
+    </div>
+    <div class="hero-side">
+      <div class="mini-kpi">
+        <span>Solde actuel</span>
+        <strong class="{{ 'pos' if solde >= 0 else 'neg' }}">{{ "%.2f"|format(solde) }} EUR</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>Operations</span>
+        <strong>{{ totaux.nombre }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="card warm-note">
+    <div class="note-icon">+</div>
+    <div>
+      <h3>Un petit pas suffit pour commencer</h3>
+      <p class="muted">Pas besoin de tout remplir d'un coup. Quelques operations bien notees donnent deja une vision utile du mois.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-heading">
+      <h2>Importer un fichier</h2>
+      <p class="muted">Pratique si tu veux gagner du temps et revoir ton mois en une seule fois.</p>
+    </div>
+    <form class="simple-form" action="{{ url_for('analyser') }}" method="post" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Importer un releve (PDF, CSV ou TXT)</label>
+      <input class="file" type="file" name="fichier" accept=".pdf,.csv,.txt,application/pdf,text/csv,text/plain" required>
+      <button class="btn" type="submit">Lancer l import</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="section-heading">
+      <h2>Ajouter une operation</h2>
+      <p class="muted">Une saisie simple, utile pour garder un suivi regulier sans effort.</p>
+    </div>
+    <form class="form-grid" action="{{ url_for('ajouter_operation') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ url_for('accueil') }}">
+
+      <label>
+        <span>Date</span>
+        <input class="input" type="date" name="date_operation" value="{{ date_du_jour }}" required>
+      </label>
+      <label>
+        <span>Libelle</span>
+        <input class="input" type="text" name="libelle" maxlength="120" required>
+      </label>
+      <label>
+        <span>Type</span>
+        <select class="input" name="type_operation" required>
+          <option value="depense">Depense</option>
+          <option value="revenu">Revenu</option>
+        </select>
+      </label>
+      <label>
+        <span>Montant</span>
+        <input class="input" type="number" min="0.01" step="0.01" name="montant" required>
+      </label>
+      <label class="span-2">
+        <span>Categorie</span>
+        <input class="input" type="text" name="categorie" maxlength="80" placeholder="Courses, Loyer, Transport..." required>
+      </label>
+
+      <button class="btn span-2" type="submit">Enregistrer</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="section-heading">
+      <h2>Totaux</h2>
+      <p class="muted">Un resume clair pour savoir ou tu en es aujourd hui.</p>
+    </div>
+    <div class="grid">
+      <div class="kpi debit">
+        <div class="kpi-title">Total depenses</div>
+        <div class="kpi-value">{{ "%.2f"|format(totaux.depenses) }}</div>
+      </div>
+      <div class="kpi credit">
+        <div class="kpi-title">Total revenus</div>
+        <div class="kpi-value">{{ "%.2f"|format(totaux.revenus) }}</div>
+      </div>
+      <div class="kpi net">
+        <div class="kpi-title">Solde net</div>
+        <div class="kpi-value {{ 'pos' if solde >= 0 else 'neg' }}">{{ "%.2f"|format(solde) }}</div>
+      </div>
+    </div>
+  </div>
+
+  {% if operations_recentes %}
+    <div class="card">
+      <div class="section-heading">
+        <h2>Dernieres operations</h2>
+        <p class="muted">Les mouvements les plus recents, pour garder le fil sans se perdre.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Libelle</th>
+              <th>Categorie</th>
+              <th>Depense</th>
+              <th>Revenu</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for operation in operations_recentes %}
+              <tr>
+                <td>{{ operation.date_operation }}</td>
+                <td>{{ operation.libelle }}</td>
+                <td>{{ operation.categorie }}</td>
+                <td>{{ "%.2f"|format(operation.depense) }}</td>
+                <td>{{ "%.2f"|format(operation.revenu) }}</td>
+                <td>
+                  <form action="{{ url_for('supprimer_operation', operation_id=operation.id) }}" method="post" class="inline-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ url_for('accueil') }}">
+                    <button class="btn btn-danger btn-small" type="submit">Supprimer</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

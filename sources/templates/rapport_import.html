@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+  {% set solde = total_revenus - total_depenses %}
+
+  <div class="card">
+    <h2>
+      Import termine ({{ nombre_importe }} operations)
+    </h2>
+    <div class="grid">
+      <div class="kpi debit">
+        <div class="kpi-title">Total dépenses</div>
+        <div class="kpi-value">{{ "%.2f"|format(total_depenses) }}</div>
+      </div>
+      <div class="kpi credit">
+        <div class="kpi-title">Total revenus</div>
+        <div class="kpi-value">{{ "%.2f"|format(total_revenus) }}</div>
+      </div>
+      <div class="kpi net">
+        <div class="kpi-title">Solde net</div>
+        <div class="kpi-value {{ 'pos' if solde >= 0 else 'neg' }}">{{ "%.2f"|format(solde) }}</div>
+      </div>
+    </div>
+    <div class="quick-links">
+      <a class="link-btn" href="{{ url_for('tableau_bord') }}">Ouvrir le tableau de bord</a>
+      <a class="link-btn alt" href="{{ url_for('accueil') }}">Accueil</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Operations</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Libelle</th>
+            <th>Categorie</th>
+            <th>Depense</th>
+            <th>Revenu</th>
+            <th>Type</th>
+            <th>Montant</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for operation in operations %}
+            <tr>
+              <td>{{ operation.date_operation }}</td>
+              <td>{{ operation.libelle }}</td>
+              <td>{{ operation.categorie }}</td>
+              <td>{{ "%.2f"|format(operation.montant if operation.type_operation == 'depense' else 0.0) }}</td>
+              <td>{{ "%.2f"|format(operation.montant if operation.type_operation == 'revenu' else 0.0) }}</td>
+              <td>{{ "Depense" if operation.type_operation=='depense' else "Revenu" }}</td>
+              <td>{{ "%.2f"|format(operation.montant) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

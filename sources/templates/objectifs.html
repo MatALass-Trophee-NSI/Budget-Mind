@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block content %}
+  <div class="card hero-card">
+    <div class="hero-text">
+      <p class="eyebrow">Objectifs</p>
+      <h2>Avancer a ton rythme</h2>
+      <p>Fixer une cible simple, réaliste, puis observer tes progrés sans te mettre de pression inutile.</p>
+    </div>
+    <div class="hero-side">
+      <div class="mini-kpi">
+        <span>Objectifs actifs</span>
+        <strong>{{ objectifs|length }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="card warm-note">
+    <div class="note-icon">*</div>
+    <div>
+      <h3>Un objectif utile reste un objectif atteignable</h3>
+      <p class="muted">Le plus important n'est pas d'être parfait, mais de réduire un peu ce qui pese le plus.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-heading">
+      <h2>Ajouter un objectif</h2>
+      <p class="muted">Choisis une catégorie et donne-toi un cap simple à suivre.</p>
+    </div>
+    <form class="form-grid" action="{{ url_for('ajouter_objectif') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>
+        <span>Nom du projet</span>
+        <input class="input" type="text" name="nom_projet" maxlength="120" required>
+      </label>
+      <label>
+        <span>Categorie</span>
+        <input class="input" type="text" name="categorie" maxlength="80" placeholder="Maison, Transport, Courses..." required>
+      </label>
+      <label>
+        <span>Depense actuelle ciblee</span>
+        <input class="input" type="number" min="0.01" step="0.01" name="depense_reference" required>
+      </label>
+      <label>
+        <span>Objectif de depense</span>
+        <input class="input" type="number" min="0" step="0.01" name="objectif_depense" required>
+      </label>
+      <label class="span-2">
+        <span>Date limite</span>
+        <input class="input" type="date" name="date_limite">
+      </label>
+
+      <button class="btn span-2" type="submit">Ajouter l objectif</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="section-heading">
+      <h2>Objectifs budget</h2>
+      <p class="muted">Chaque carte montre ce qui est deja bien parti et ce qu il reste a ajuster.</p>
+    </div>
+    {% if objectifs %}
+      <div class="objectifs-grid">
+        {% for objectif in objectifs %}
+          <article class="objectif-carte">
+            <div class="objectif-entete">
+              <div>
+                <h3>{{ objectif.nom_projet }}</h3>
+                <p class="muted">{{ objectif.categorie }}</p>
+              </div>
+              {% if objectif.date_limite %}
+                <span class="chip">{{ objectif.date_limite }}</span>
+              {% endif %}
+            </div>
+
+            <div class="objectif-mesurés">
+              <div>
+                <div class="metric-label">Depense actuelle ciblée</div>
+                <div class="metric-value">{{ "%.2f"|format(objectif.depense_reference) }}</div>
+              </div>
+              <div>
+                <div class="metric-label">Objectif de depense</div>
+                <div class="metric-value">{{ "%.2f"|format(objectif.objectif_depense) }}</div>
+              </div>
+              <div>
+                <div class="metric-label">Depense du mois</div>
+                <div class="metric-value">{{ "%.2f"|format(objectif.depense_mois) }}</div>
+              </div>
+            </div>
+
+            <div class="objectif-progression">
+              <div class="objectif-progression-head">
+                <span>Progression</span>
+                <strong>{{ "%.1f"|format(objectif.progression) }}%</strong>
+              </div>
+              <div class="progress-track">
+                <span style="width: {{ "%.1f"|format(objectif.progression) }}%"></span>
+              </div>
+              <p class="muted small">
+                Montant a reduire: {{ "%.2f"|format(objectif.reste_a_reduire) }}
+              </p>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Aucun objectif enregistré.</p>
+    {% endif %}
+  </div>
+{% endblock %}

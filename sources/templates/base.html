@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Budget Mind</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="container site-header">
+      <div class="header-top">
+        <div class="brand-block">
+          <p class="eyebrow">Un budget plus serein</p>
+          <h1>Budget Mind</h1>
+          <p class="subtitle">Une application simple pour comprendre ses dépenses, souffler un peu et avancer pas à pas.</p>
+        </div>
+        <img class="logo-site" src="{{ url_for('static', filename='favicon.png') }}" alt="Logo Budget Mind">
+      </div>
+
+      <nav class="menu">
+        <a class="{{ 'active' if current_page == 'accueil' else '' }}" href="{{ url_for('accueil') }}">Accueil</a>
+        <a class="{{ 'active' if current_page == 'tableau_bord' else '' }}" href="{{ url_for('tableau_bord') }}">Tableau de bord</a>
+        <a class="{{ 'active' if current_page == 'objectifs' else '' }}" href="{{ url_for('objectifs') }}">Objectifs</a>
+      </nav>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="alerts">
+            {% for category, msg in messages %}
+              <div class="alert {{ category }}">{{ msg }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+    </header>
+
+    <main class="container main-content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

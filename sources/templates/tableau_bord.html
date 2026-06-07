@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% block content %}
+  {% set solde = totaux.solde %}
+
+  <div class="card hero-card">
+    <div class="hero-text">
+      <p class="eyebrow">Ton rythme du moment</p>
+      <h2>Le budget en un regard</h2>
+      {% if solde >= 0 %}
+        <p>Ton solde est positif. L'ensemble reste plutot rassurant pour le moment.</p>
+      {% else %}
+        <p>Ton solde est negatif, mais tu peux revenir a l'équilibre en ajustant quelques depenses.</p>
+      {% endif %}
+      <p class="muted">L'idee ici n'est pas de juger, mais de t'aider a voir ce qui compte vraiment.</p>
+      <div class="hero-actions">
+        <a class="link-btn" href="#operations">Voir les operations</a>
+        <a class="link-btn alt" href="{{ url_for('objectifs') }}">Ouvrir les objectifs</a>
+      </div>
+    </div>
+    <div class="hero-side">
+      <div class="mini-kpi">
+        <span>Solde</span>
+        <strong class="{{ 'pos' if solde >= 0 else 'neg' }}">{{ "%.2f"|format(solde) }} EUR</strong>
+      </div>
+      <div class="mini-kpi">
+        <span>Operations</span>
+        <strong>{{ totaux.nombre }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="card warm-note">
+    <div class="note-icon">i</div>
+    <div>
+      <h3>Lire son budget sans pression</h3>
+      <p class="muted">Les chiffres servent surtout a reperer des habitudes. Même une petite amélioration compte.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-heading">
+      <h2>Totaux</h2>
+      <p class="muted">Les indicateurs principaux pour savoir rapidement si le mois reste confortable ou tendu.</p>
+    </div>
+    <div class="grid">
+      <div class="kpi debit">
+        <div class="kpi-title">Total dépenses</div>
+        <div class="kpi-value">{{ "%.2f"|format(totaux.depenses) }}</div>
+      </div>
+      <div class="kpi credit">
+        <div class="kpi-title">Total revenus</div>
+        <div class="kpi-value">{{ "%.2f"|format(totaux.revenus) }}</div>
+      </div>
+      <div class="kpi net">
+        <div class="kpi-title">Solde net</div>
+        <div class="kpi-value {{ 'pos' if solde >= 0 else 'neg' }}">{{ "%.2f"|format(solde) }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card chart-card">
+    <div class="section-heading">
+      <h2>Evolution mensuelle</h2>
+      <p class="muted">Une vue simple pour remarquer les changements de rythme sur les derniers mois.</p>
+    </div>
+    <div class="legend">
+      <span class="legend-item expense">Dépenses</span>
+      <span class="legend-item income">Revenus</span>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="monthlyChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-heading">
+      <h2>Conseils budget</h2>
+      <p class="muted">Des conseils courts pour t'aider a faire le tri entre l'essentiel et le reste.</p>
+    </div>
+    <div class="advice-list">
+      {% for conseil in conseils %}
+        <p class="advice-item">{{ conseil }}</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-heading">
+      <h2>Chat budget (IA)</h2>
+      <p class="muted">Pose une question simplement, comme si tu demandais un avis rapide et clair.</p>
+    </div>
+    <div class="chat-box" id="chatBox">
+      <div class="chat-msg ia">Bonjour. Dis-moi ce qui t'inquietes ou ce que tu veux mieux comprendre.</div>
+    </div>
+    <form id="chatForm" class="chat-form">
+      <input id="chatInput" class="input" type="text" maxlength="220" placeholder="Ex: comment reduire mes depenses transport ?" required>
+      <button class="btn" type="submit">Envoyer</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="section-heading">
+      <h2>Ajouter une operation</h2>
+      <p class="muted">Ajoute une opération au fil de l'eau pour garder un suivi plus naturel.</p>
+    </div>
+    <form class="form-grid" action="{{ url_for('ajouter_operation') }}" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="next" value="{{ url_for('tableau_bord') }}">
+
+      <label>
+        <span>Date</span>
+        <input class="input" type="date" name="date_operation" value="{{ date_du_jour }}" required>
+      </label>
+      <label>
+        <span>Libelle</span>
+        <input class="input" type="text" name="libelle" maxlength="120" required>
+      </label>
+      <label>
+        <span>Type</span>
+        <select class="input" name="type_operation" required>
+          <option value="depense">Depense</option>
+          <option value="revenu">Revenu</option>
+        </select>
+      </label>
+      <label>
+        <span>Montant</span>
+        <input class="input" type="number" min="0.01" step="0.01" name="montant" required>
+      </label>
+      <label class="span-2">
+        <span>Categorie</span>
+        <input class="input" type="text" name="categorie" maxlength="80" placeholder="Courses, Loyer, Sorties..." required>
+      </label>
+
+      <button class="btn span-2" type="submit">Enregistrer</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="section-heading">
+      <h2>Depenses par categorie</h2>
+      <p class="muted">Utile pour voir ou part le plus d'argent ce mois-ci.</p>
+    </div>
+    {% if depenses_categories %}
+      <div class="category-list">
+        {% for ligne in depenses_categories %}
+          {% set pct = (ligne.montant / max_depense_categorie * 100) if max_depense_categorie else 0 %}
+          <div class="category-item">
+            <div class="category-meta">
+              <span>{{ ligne.categorie }}</span>
+              <strong>{{ "%.2f"|format(ligne.montant) }}</strong>
+            </div>
+            <div class="category-bar">
+              <span style="width: {{ "%.2f"|format(pct) }}%"></span>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="muted">Pas encore de dépense enregistree ce mois-ci.</p>
+    {% endif %}
+  </div>
+
+  <div class="card" id="operations">
+    <div class="section-heading">
+      <h2>Operations</h2>
+      <p class="muted">L'historique recent pour revoir calmement ce qui s'est passe.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Libelle</th>
+            <th>Categorie</th>
+            <th>Source</th>
+            <th>Depense</th>
+            <th>Revenu</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for operation in operations %}
+            <tr>
+              <td>{{ operation.date_operation }}</td>
+              <td>{{ operation.libelle }}</td>
+              <td>{{ operation.categorie }}</td>
+              <td>
+                {% if operation.source == "manuel" %}
+                  Saisie manuelle
+                {% elif operation.source == "import_pdf" %}
+                  Import PDF
+                {% elif operation.source == "import_fichier" %}
+                  Import fichier
+                {% else %}
+                  {{ operation.source }}
+                {% endif %}
+              </td>
+              <td>{{ "%.2f"|format(operation.depense) }}</td>
+              <td>{{ "%.2f"|format(operation.revenu) }}</td>
+              <td>
+                <form action="{{ url_for('supprimer_operation', operation_id=operation.id) }}" method="post" class="inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="next" value="{{ url_for('tableau_bord') }}">
+                  <button class="btn btn-danger btn-small" type="submit">Supprimer</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const data = {{ donnees_mensuelles | tojson }};
+      const canvas = document.getElementById("monthlyChart");
+      if (!canvas || !canvas.getContext) {
+        return;
+      }
+
+      const container = canvas.parentElement;
+      const ctx = canvas.getContext("2d");
+
+      function dessinerGraphique() {
+        const width = Math.max((container && container.clientWidth ? container.clientWidth : 840) - 32, 320);
+        const height = 280;
+        canvas.width = width;
+        canvas.height = height;
+
+        ctx.clearRect(0, 0, width, height);
+        if (!data || data.length === 0) {
+          ctx.fillStyle = "#687773";
+          ctx.font = "14px Trebuchet MS, sans-serif";
+          ctx.fillText("Pas de donnees", 20, 40);
+          return;
+        }
+
+        const padding = { top: 20, right: 20, bottom: 52, left: 50 };
+        const plotW = width - padding.left - padding.right;
+        const plotH = height - padding.top - padding.bottom;
+        const maxValue = Math.max(
+          1,
+          ...data.map((d) => Number(d.depenses || 0)),
+          ...data.map((d) => Number(d.revenus || 0))
+        );
+
+        ctx.strokeStyle = "#d8cec0";
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 4; i += 1) {
+          const y = padding.top + (plotH / 4) * i;
+          ctx.beginPath();
+          ctx.moveTo(padding.left, y);
+          ctx.lineTo(width - padding.right, y);
+          ctx.stroke();
+        }
+
+        const groupW = plotW / data.length;
+        const barW = Math.min(36, groupW * 0.28);
+        data.forEach((point, idx) => {
+          const xCenter = padding.left + groupW * idx + groupW / 2;
+          const debit = Number(point.depenses || 0);
+          const credit = Number(point.revenus || 0);
+          const debitH = (debit / maxValue) * plotH;
+          const creditH = (credit / maxValue) * plotH;
+          const yBase = padding.top + plotH;
+
+          ctx.fillStyle = "#df7a61";
+          ctx.fillRect(xCenter - barW - 3, yBase - debitH, barW, debitH);
+
+          ctx.fillStyle = "#3b9a78";
+          ctx.fillRect(xCenter + 3, yBase - creditH, barW, creditH);
+
+          ctx.fillStyle = "#4f5f5b";
+          ctx.font = "12px Trebuchet MS, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(point.etiquette, xCenter, height - 20);
+        });
+
+        ctx.strokeStyle = "#87968f";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(padding.left, padding.top);
+        ctx.lineTo(padding.left, padding.top + plotH);
+        ctx.lineTo(width - padding.right, padding.top + plotH);
+        ctx.stroke();
+      }
+
+      dessinerGraphique();
+      window.addEventListener("resize", dessinerGraphique);
+    })();
+
+    (function () {
+      const form = document.getElementById("chatForm");
+      const input = document.getElementById("chatInput");
+      const box = document.getElementById("chatBox");
+      const csrfToken = "{{ csrf_token() }}";
+      if (!form || !input || !box) {
+        return;
+      }
+
+      function ajouterMessage(texte, classe) {
+        const div = document.createElement("div");
+        div.className = "chat-msg " + classe;
+        div.textContent = texte;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const question = input.value.trim();
+        if (!question) {
+          return;
+        }
+
+        ajouterMessage(question, "user");
+        input.value = "";
+        ajouterMessage("Je reflechis...", "ia");
+
+        try {
+          const reponse = await fetch("{{ url_for('ia_chat') }}", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRF-Token": csrfToken
+            },
+            body: JSON.stringify({ question: question })
+          });
+          const data = await reponse.json();
+          box.lastChild.remove();
+
+          if (!reponse.ok || !data.ok) {
+            ajouterMessage(data.erreur || "Erreur IA.", "ia");
+            return;
+          }
+          ajouterMessage(data.reponse, "ia");
+        } catch (e) {
+          box.lastChild.remove();
+          ajouterMessage("Erreur réseau. Vérifie la connexion.", "ia");
+        }
+      });
+    })();
+  </script>
+{% endblock %}

@@ -1,0 +1,10 @@
+date;libelle;type;montant;categorie
+2026-03-01;Bourse etudiante;revenu;450.00;Revenus
+2026-03-02;Courses supermarche;depense;52.30;Courses
+2026-03-03;Abonnement transport;depense;29.50;Transport
+2026-03-05;Cinema;depense;12.00;Loisirs
+2026-03-06;Job etudiant;revenu;120.00;Revenus
+2026-03-08;Restaurant;depense;18.90;Sorties
+2026-03-10;Achat fournitures;depense;24.80;Scolarite
+2026-03-12;Cadeau anniversaire;depense;15.00;Divers
+2026-03-14;Remboursement ami;revenu;20.00;Revenus
